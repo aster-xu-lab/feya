@@ -22,6 +22,8 @@ python -m venv .venv
 
 macOS / Linux 请将 `.venv/Scripts/python.exe` 替换为 `.venv/bin/python`。启动后终端会打印附带访问口令的本地地址，`--open-browser` 会尝试自动拉起浏览器。关闭终端进程即可停止服务，再次启动时既有对话与记忆均完整保留。
 
+如果通过 IDE 或 `uvicorn app:create_app --factory` 等方式启动，访问口令同样会打印在启动日志中；也可以在运行配置里设置环境变量 `FEYA_ACCESS_TOKEN` 固定口令，避免 `--reload` 重载后随机口令变化导致需要重新输入。
+
 进入“设置”页填写模型接口地址、模型 ID 与 API 密钥。接口地址填写 Chat Completions 前缀（例如 `https://api.deepseek.com`，程序会自动拼接 `/chat/completions`，部分服务商需保留 `/v1`），模型名以服务商文档为准。非 DeepSeek 服务若不支持 `thinking` 参数，请取消对应开关。注意只有“记忆 + 原文回查”模式要求模型支持工具调用，其他模式无此要求。
 
 API 密钥仅保存在当前进程内存中，重启后需重新填写。也可以在启动前通过本机环境变量 `LLM_BASE_URL`、`LLM_MODEL`、`LLM_API_KEY` 传入。程序不会读取教材其他目录的密钥文件。浏览器访问口令与模型 API 密钥分属两套凭据，请勿混淆。
@@ -31,6 +33,18 @@ API 密钥仅保存在当前进程内存中，重启后需重新填写。也可�
 正文第 5.1.2 节的界面截图来自一次真实操作：首轮发送“回答尽量简短，先说重点”，审阅并确认模型提取出的候选，再新开日常会话提问“我希望你怎么回答？”（第二轮关闭记忆整理，实际输入包含已确认偏好，不含旧会话消息）。
 
 该次完整交互共调用 DeepSeek 模型 3 次，总计消耗 1,197 token（第一轮回答与记忆整理各 1 次，第二轮回答 1 次）。你可以在[运行摘要](https://huggingface.co/datasets/jjyaoao/how-agentic-resources/blob/b753bdced8fa886a51aded38bd24303e232b9192/resources/chapter05/feya/recorded_cases/first-memory-case-20261031/report.json)中核对用量，在[交互记录](https://huggingface.co/datasets/jjyaoao/how-agentic-resources/blob/b753bdced8fa886a51aded38bd24303e232b9192/resources/chapter05/feya/recorded_cases/first-memory-case-20261031/evidence.json)中对照原话、候选卡片与新会话输入。更换输入或模型后，请以自己的实测记录为准。
+
+## 本地试跑截图
+
+2026-12-31 使用本地 OpenAI 兼容模拟端点做过一次端到端本地试跑（未调用真实模型），启动、人工确认、跨会话读取与观察室比较均走通；完整流程、环境与验证边界见[运行截图与试跑记录](docs/RUN_SCREENSHOTS.md)，截图保存在 [`docs/screenshots/`](docs/screenshots/)。
+
+| 记忆候选确认 | 跨会话读取 |
+| --- | --- |
+| ![记忆抽屉中的候选记忆](docs/screenshots/04-memory-candidate.png) | ![本次记忆确认已保存偏好进入本轮输入](docs/screenshots/08-cross-session-inspector.png) |
+
+| 观察室三组比较 | 手机宽度视图 |
+| --- | --- |
+| ![观察室三组比较结果](docs/screenshots/09-observation-room.png) | ![手机宽度下的跨会话回复](docs/screenshots/11-mobile-cross-session.png) |
 
 ## 从一次自己的对话开始
 

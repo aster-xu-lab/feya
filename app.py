@@ -6,6 +6,7 @@ import re
 import secrets
 import sqlite3
 import threading
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
@@ -83,8 +84,14 @@ def create_app(data_dir=None, access_token=None, provider_factory=Provider):
     token=access_token or os.environ.get('FEYA_ACCESS_TOKEN') or secrets.token_urlsafe(24)
     state={'key':os.environ.get('LLM_API_KEY','')}
     lock=threading.Lock()
-    app=FastAPI(title='Feya',docs_url=None,redoc_url=None,openapi_url=None)
-    app.state.store=store;app.state.token=token
+    @asynccontextmanager
+    async def lifespan(app):
+        if not app.state.token_announced:
+            print(f'Feya 访问口令：{token}',flush=True)
+            print('在浏览器页面输入以上口令。口令在每次启动或重载时重新生成；如需固定，可在运行配置中设置 FEYA_ACCESS_TOKEN。',flush=True)
+        yield
+    app=FastAPI(title='Feya',docs_url=None,redoc_url=None,openapi_url=None,lifespan=lifespan)
+    app.state.store=store;app.state.token=token;app.state.token_announced=False
 
     @app.middleware('http')
     async def authentication(request:Request,call_next):
@@ -308,6 +315,7 @@ if __name__=='__main__':
     parser.add_argument('--open-browser',action='store_true')
     args=parser.parse_args();app=create_app(args.data_dir)
     print(f'Feya 已启动。打开 http://127.0.0.1:{args.port}/#access={app.state.token}',flush=True)
+    app.state.token_announced=True
     print('API 密钥只保存在当前进程内存。关闭后需重新配置，或通过本机环境变量提供。',flush=True)
     if args.open_browser:
         import webbrowser
